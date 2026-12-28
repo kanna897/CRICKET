@@ -121,7 +121,7 @@ export function MatchScorecardPage({ publicMode = false }: { publicMode?: boolea
     }
     const runMargin = Math.max((firstInnings?.summary.total || 0) - (chase?.summary.total || 0), 0);
     return `${winnerName} win by ${runMargin} run${runMargin === 1 ? "" : "s"}.`;
-  }, [cards, match, players, teamName]);
+  }, [cards, match, teamName]);
 
   if (!match) return <div className="p-10 text-center text-muted-foreground">Loading scorecard...</div>;
 

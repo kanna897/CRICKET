@@ -126,10 +126,18 @@ export async function seedE2E(): Promise<E2EState> {
     batting_style: "Right-hand",
     bowling_style: "Right-arm",
     source_type: "bulk_upload",
-  });
+  }).select("id").single();
   if (auctionPlayer.error) throw auctionPlayer.error;
 
-  return { runId, users: { admin, organizer, scorer }, tournamentId: tournament.data.id, teamIds, playerIds, matchId: match.data.id };
+  const purses = await client.from("auction_team_purses").insert(teamIds.map((teamId) => ({
+    tournament_id: tournament.data.id,
+    team_id: teamId,
+    initial_purse: 10000,
+    total_spent: 0,
+  })));
+  if (purses.error) throw purses.error;
+
+  return { runId, users: { admin, organizer, scorer }, tournamentId: tournament.data.id, teamIds, playerIds, matchId: match.data.id, auctionPlayerId: auctionPlayer.data.id };
 }
 
 export async function cleanupE2E(state: E2EState) {

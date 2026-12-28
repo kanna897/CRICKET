@@ -18,13 +18,11 @@ type Team = { id: string; name: string; logo_url: string | null };
 type Innings = { id: string; innings_number: number; batting_team_id: string; total_runs: number; total_wickets: number; balls_bowled: number; target: number | null; striker_id: string | null; non_striker_id: string | null; current_bowler_id: string | null };
 type Ball = { id: string; over_number: number; ball_number: number; runs: number; extras: number; extras_type: string | null; is_wicket: boolean; is_legal: boolean; dismissal_type: string | null; batsman_id: string | null; bowler_id: string | null };
 type Player = { id: string; name: string; photo_url: string | null };
-type SquadRow = { team_id: string };
 
 export function PublicLiveMatchClient() {
   const { id } = useParams<{ id: string }>();
   const [match, setMatch] = useState<Match | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
-  const [squadRows, setSquadRows] = useState<SquadRow[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [innings, setInnings] = useState<Innings | null>(null);
   const [balls, setBalls] = useState<Ball[]>([]);
@@ -43,12 +41,11 @@ export function PublicLiveMatchClient() {
     const load = async (notify = false) => {
       const { data: matchRow } = await supabase.from("matches").select("id,team_a_id,team_b_id,overs_per_match,status,winner_id,wickets_per_innings").eq("id", id).maybeSingle();
       if (!matchRow) return;
-      const [{ data: teamRows }, { data: inningsRow }, { data: matchSquadRows }] = await Promise.all([
+      const [{ data: teamRows }, { data: inningsRow }] = await Promise.all([
         supabase.from("teams").select("id,name,logo_url").in("id", [matchRow.team_a_id, matchRow.team_b_id]),
         supabase.from("innings").select("id,innings_number,batting_team_id,total_runs,total_wickets,balls_bowled,target,striker_id,non_striker_id,current_bowler_id").eq("match_id", id).order("innings_number", { ascending: false }).limit(1).maybeSingle(),
-        supabase.from("match_squads").select("team_id").eq("match_id", id),
       ]);
-      setMatch(matchRow); setTeams(teamRows || []); setSquadRows((matchSquadRows || []) as SquadRow[]); setInnings(inningsRow || null);
+      setMatch(matchRow); setTeams(teamRows || []); setInnings(inningsRow || null);
       if (notify && inningsRow && localStorage.getItem(`crickpulse-live-alert:${id}`) === "on" && Notification.permission === "granted") {
         const battingTeam = (teamRows || []).find((team: Team) => team.id === inningsRow.batting_team_id)?.name || "Batting team";
         const registration = await navigator.serviceWorker?.ready;

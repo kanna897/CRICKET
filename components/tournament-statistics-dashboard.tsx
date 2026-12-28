@@ -73,7 +73,7 @@ export function TournamentStatisticsDashboard({ admin = false, organizerId, isMa
         setMvpStats(calculateMvpTournamentStats(players, teams, innings, balls, matches));
         setMessage(teamResult.error?.message || matchResult.error?.message || inningsResult.error?.message || playerResult.error?.message || ballResult.error?.message || "");
         setLoading(false);
-    }, [selectedTournament]);
+    }, [selectedTournament, tournaments]);
     useEffect(() => {
         const timer = window.setTimeout(() => void load(), 0);
         return () => window.clearTimeout(timer);

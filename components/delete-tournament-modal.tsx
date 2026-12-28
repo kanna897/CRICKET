@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { AlertTriangle, Loader2, Trash2, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
@@ -16,25 +16,19 @@ type DeleteTournamentModalProps = {
   onDeleted: (tournament: DeletableTournament) => void;
 };
 
-export function DeleteTournamentModal({
+export function DeleteTournamentModal({ tournament, isOpen, onClose, onDeleted }: DeleteTournamentModalProps) {
+  if (!isOpen || !tournament) return null;
+  return <DeleteTournamentDialog key={tournament.id} tournament={tournament} onClose={onClose} onDeleted={onDeleted} />;
+}
+
+function DeleteTournamentDialog({
   tournament,
-  isOpen,
   onClose,
   onDeleted,
-}: DeleteTournamentModalProps) {
+}: Omit<DeleteTournamentModalProps, "isOpen" | "tournament"> & { tournament: DeletableTournament }) {
   const [confirmationInput, setConfirmationInput] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      setConfirmationInput("");
-      setErrorMessage(null);
-      setIsDeleting(false);
-    }
-  }, [isOpen, tournament]);
-
-  if (!isOpen || !tournament) return null;
 
   const isConfirmed = confirmationInput.trim() === tournament.name.trim();
 

@@ -19,6 +19,8 @@ import { subscribeWithMonitoring } from "@/lib/monitoring/realtime";
 import { AuctionTopPicksPoster } from "@/components/auction-top-picks-poster";
 
 const PLAYERS_PER_PAGE = 50;
+const PUBLIC_AUCTION_PLAYER_FIELDS = "id,tournament_id,player_id,registration_number,ocr_serial_number,player_name,photo_url,playing_role,batting_style,bowling_style,status,winning_team_id,winning_bid,sold_at,player_card_url,team_player_card_url,source_type";
+const ADMIN_AUCTION_PLAYER_FIELDS = `${PUBLIC_AUCTION_PLAYER_FIELDS},contact_number,registration_id,manual_text_updated_at` as const;
 
 export function LiveAuctionDashboard({ admin = false, userId, isMasterAdmin = false }: { admin?: boolean; userId?: string; isMasterAdmin?: boolean }) {
   const { locale } = useParams<{ locale: string }>();
@@ -74,9 +76,13 @@ export function LiveAuctionDashboard({ admin = false, userId, isMasterAdmin = fa
   const load = useCallback(async () => {
     if (!tournamentId) return;
     setLoading(true);
+    const playerQuery = supabase.from("auction_players");
+    const selectedPlayers = admin
+      ? playerQuery.select(ADMIN_AUCTION_PLAYER_FIELDS)
+      : playerQuery.select(PUBLIC_AUCTION_PLAYER_FIELDS);
     const [teamResult, playerResult, purseResult, historyResult, sessionResult] = await Promise.all([
       supabase.from("teams").select("id,name,logo_url").eq("tournament_id", tournamentId).is("deleted_at", null).order("name"),
-      supabase.from("auction_players").select("*").eq("tournament_id", tournamentId).in("source_type", ["bulk_upload", "fixed_upload"]).order("registration_number"),
+      selectedPlayers.eq("tournament_id", tournamentId).in("source_type", ["bulk_upload", "fixed_upload"]).order("registration_number"),
       supabase.from("auction_team_purses").select("*").eq("tournament_id", tournamentId),
       supabase.from("auction_history").select("*").eq("tournament_id", tournamentId).order("created_at", { ascending: false }).limit(100),
       supabase.from("auction_sessions").select("*").eq("tournament_id", tournamentId).maybeSingle(),
@@ -94,7 +100,7 @@ export function LiveAuctionDashboard({ admin = false, userId, isMasterAdmin = fa
     setHistory((historyResult.data || []) as HistoryRow[]);
     setSession((sessionResult.data as Session | null) || null);
     setLoading(false);
-  }, [tournamentId]);
+  }, [admin, tournamentId]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);

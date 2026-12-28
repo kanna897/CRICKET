@@ -21,8 +21,6 @@ const pdfMatches = JSON.parse(fs.readFileSync(rawParsedPath, 'utf-8'));
 async function compareWithPdf() {
   console.log("=== COMPARING DATABASE SCORECARDS WITH PDF FILES ===");
   const { data: dbMatches } = await supabase.from('matches').select('*').eq('tournament_id', TOURNAMENT_ID).order('match_number');
-  const { data: players } = await supabase.from('players').select('id, name');
-  const playerMap = new Map(players.map(p => [p.id, p.name]));
 
   for (let idx = 0; idx < dbMatches.length; idx++) {
     const dbM = dbMatches[idx];
@@ -64,8 +62,6 @@ async function compareWithPdf() {
         const pId = players.find(p => p.name === pdfBw.name)?.id;
         const bowledBalls = balls.filter(b => b.bowler_id === pId);
         const wickets = bowledBalls.filter(b => b.is_wicket && b.dismissal_type !== 'run_out').length;
-        const wides = bowledBalls.filter(b => b.extras_type === 'wide').length;
-        const noBalls = bowledBalls.filter(b => b.extras_type === 'no_ball').length;
         const runsConceded = bowledBalls.reduce((sum, b) => sum + b.runs + b.extras, 0);
 
         if (wickets !== pdfBw.wickets || runsConceded !== pdfBw.runs) {

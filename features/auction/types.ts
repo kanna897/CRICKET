@@ -3,12 +3,12 @@ export type Team = { id: string; name: string; logo_url: string | null };
 export type AuctionPlayer = {
   id: string;
   tournament_id: string;
-  registration_id: string;
+  registration_id?: string | null;
   player_id: string | null;
   registration_number: number;
   ocr_serial_number: number | null;
   manual_text_updated_at?: string | null;
-  contact_number: string | null;
+  contact_number?: string | null;
   player_name: string;
   photo_url: string;
   playing_role: string;

@@ -87,5 +87,5 @@ export const scoringApi = {
     p_dismissal_type: string;
     p_next_striker_id: string | null;
     p_next_non_striker_id: string | null;
-  }): Promise<{ data: any; error: any }> => monitorDatabaseOperation("scoring.record_batter_retirement", () => (supabase.rpc as any)("record_batter_retirement", payload)),
+  }) => monitorDatabaseOperation("scoring.record_batter_retirement", () => supabase.rpc("record_batter_retirement", payload)),
 };

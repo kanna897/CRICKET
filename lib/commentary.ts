@@ -61,11 +61,11 @@ function extraDelivery(input: CommentaryInput) {
 function milestones(input: CommentaryInput) {
   const calls: string[] = [];
   if (input.batterScore >= 50 && input.batterScore - input.runs < 50)
-    calls.push(`FIFTY FOR ${input.batterName.toUpperCase()}!`);
+    calls.push(`FIFTY for ${input.batterName}!`);
   if (input.batterScore >= 100 && input.batterScore - input.runs < 100)
     calls.push(`CENTURY FOR ${input.batterName.toUpperCase()}!`);
   if (input.partnership && input.partnership >= 50 && input.partnership - input.runs - input.extras < 50)
-    calls.push("50-run partnership up.");
+    calls.push("Fifty partnership up.");
   if (input.partnership && input.partnership >= 100 && input.partnership - input.runs - input.extras < 100)
     calls.push("Century partnership up.");
   if (input.bowlerWickets === 3 && input.wicketType)
@@ -82,7 +82,7 @@ function chase(input: CommentaryInput) {
     return "";
   if (input.requiredRuns === 0)
     return " Target reached!";
-  return ` Need ${input.requiredRuns} from ${input.ballsRemaining} balls.`;
+  return ` • Need ${input.requiredRuns} off ${input.ballsRemaining}.`;
 }
 
 export function generateCommentary(input: CommentaryInput): string {

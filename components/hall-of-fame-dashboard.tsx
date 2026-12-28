@@ -57,7 +57,7 @@ export function HallOfFameDashboard({ admin = false, organizerId, isMasterAdmin 
     setMvpStats(calculateMvpTournamentStats(players, teams, innings, balls, tournamentMatches));
     setMessage(teamResult.error?.message || matchResult.error?.message || inningsResult.error?.message || playerResult.error?.message || ballResult.error?.message || "");
     setLoading(false);
-  }, [selectedTournament]);
+  }, [selectedTournament, tournaments]);
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);

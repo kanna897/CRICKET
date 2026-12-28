@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { AlertTriangle, Loader2, Trash2, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
@@ -22,25 +22,19 @@ type DeleteMatchModalProps = {
   onDeleted: (match: DeletableMatch) => void;
 };
 
-export function DeleteMatchModal({
+export function DeleteMatchModal({ match, isOpen, onClose, onDeleted }: DeleteMatchModalProps) {
+  if (!isOpen || !match) return null;
+  return <DeleteMatchDialog key={match.id} match={match} onClose={onClose} onDeleted={onDeleted} />;
+}
+
+function DeleteMatchDialog({
   match,
-  isOpen,
   onClose,
   onDeleted,
-}: DeleteMatchModalProps) {
+}: Omit<DeleteMatchModalProps, "isOpen" | "match"> & { match: DeletableMatch }) {
   const [confirmationInput, setConfirmationInput] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      setConfirmationInput("");
-      setErrorMessage(null);
-      setIsDeleting(false);
-    }
-  }, [isOpen, match]);
-
-  if (!isOpen || !match) return null;
 
   const confirmTarget = "DELETE";
   const isConfirmed = confirmationInput.trim().toUpperCase() === confirmTarget;

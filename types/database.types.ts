@@ -1763,6 +1763,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      record_batter_retirement: {
+        Args: {
+          p_innings_id: string
+          p_player_out_id: string
+          p_dismissal_type: string
+          p_next_striker_id?: string | null
+          p_next_non_striker_id?: string | null
+        }
+        Returns: Json
+      }
       delete_unplayed_generated_fixtures: {
         Args: { p_match_ids: string[]; p_tournament_id: string }
         Returns: number

@@ -85,6 +85,7 @@ export default function PublicHome() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
+  const [matchSnapshotTime, setMatchSnapshotTime] = useState(0);
   const [innings, setInnings] = useState<Innings[]>([]);
   const [playerCount, setPlayerCount] = useState(0);
   const [auctionSession, setAuctionSession] = useState<AuctionSession | null>(null);
@@ -155,6 +156,7 @@ export default function PublicHome() {
       setTournaments((tournamentResult.data || []) as Tournament[]);
       setTeams((teamResult.data || []) as Team[]);
       setMatches(matchRows);
+      setMatchSnapshotTime(Date.now());
       setInnings((inningsResult.data || []) as Innings[]);
       setPlayerCount(playerResult.count || 0);
       setAuctionSession(featuredAuctionSession);
@@ -220,11 +222,11 @@ export default function PublicHome() {
     .slice(0, 3);
   const auctionTournament = auctionSession ? tournament(auctionSession.tournament_id) : undefined;
   const championMoment = useMemo(() => {
-    const cutoff = Date.now() - 48 * 60 * 60 * 1000;
+    const cutoff = matchSnapshotTime - 48 * 60 * 60 * 1000;
     return matches
-      .filter((item) => item.tournament_id && item.winner_id && item.status === "completed" && new Date(item.updated_at).getTime() >= cutoff && tournament(item.tournament_id)?.status === "completed")
+      .filter((item) => item.tournament_id && item.winner_id && item.status === "completed" && new Date(item.updated_at).getTime() >= cutoff && tournamentMap.get(item.tournament_id)?.status === "completed")
       .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())[0];
-  }, [matches, tournamentMap]);
+  }, [matches, matchSnapshotTime, tournamentMap]);
   const championTournament = championMoment ? tournament(championMoment.tournament_id) : undefined;
   const championTeam = championMoment?.winner_id ? team(championMoment.winner_id) : undefined;
 

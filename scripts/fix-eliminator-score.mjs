@@ -19,7 +19,7 @@ const ADMIN_EMAIL = 'crickpulse2026@gmail.com';
 const ADMIN_PASSWORD = 'CrickAdmin26@#';
 
 async function fixEliminator() {
-  const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+  const { error: authError } = await supabase.auth.signInWithPassword({
     email: ADMIN_EMAIL,
     password: ADMIN_PASSWORD
   });

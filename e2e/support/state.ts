@@ -8,6 +8,7 @@ export type E2EState = {
   teamIds: [string, string];
   playerIds: [string, string, string, string];
   matchId: string;
+  auctionPlayerId: string;
 };
 
 export const statePath = path.resolve(process.cwd(), "tmp", "e2e-state.json");
