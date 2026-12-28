@@ -14,8 +14,10 @@ async function signedInClient(): Promise<SupabaseClient> {
   return supabase;
 }
 
-async function subscribed(client: SupabaseClient, name: string, onChange: () => void) {
-  const channel = client.channel(name).on("postgres_changes", { event: "*", schema: "public", table: "auction_players" }, onChange);
+async function subscribed(client: SupabaseClient, name: string, playerId: string, onChange: () => void) {
+  const channel = client.channel(name).on("postgres_changes", {
+    event: "UPDATE", schema: "public", table: "auction_players", filter: `id=eq.${playerId}`,
+  }, onChange);
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`Realtime subscription timed out: ${name}`)), 10_000);
     channel.subscribe((status) => {
@@ -30,9 +32,9 @@ test("concurrent auction sales commit exactly once and survive realtime resubscr
   const first = await signedInClient();
   const second = await signedInClient();
   let events = 0;
-  const initial = await subscribed(first, `e2e-auction-initial-${seed.runId}`, () => { events += 1; });
+  const initial = await subscribed(first, `e2e-auction-initial-${seed.runId}`, seed.auctionPlayerId, () => { events += 1; });
   await first.removeChannel(initial);
-  const reconnected = await subscribed(first, `e2e-auction-reconnected-${seed.runId}`, () => { events += 1; });
+  const reconnected = await subscribed(first, `e2e-auction-reconnected-${seed.runId}`, seed.auctionPlayerId, () => { events += 1; });
 
   const calls = await Promise.all([
     first.rpc("sell_auction_player", { p_auction_player_id: seed.auctionPlayerId, p_team_id: seed.teamIds[0], p_winning_bid: 600 }),

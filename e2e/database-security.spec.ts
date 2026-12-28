@@ -10,11 +10,11 @@ const client = () => createClient(
 
 test("anonymous clients cannot select player contact columns", async ({ seed }) => {
   const supabase = client();
-  const privateResult = await supabase.from("players")
-    .select("id,phone_number,contact_number")
-    .eq("id", seed.playerIds[0]);
-  expect(privateResult.error, "PostgREST must reject the private-column projection").not.toBeNull();
-  expect(JSON.stringify(privateResult.data)).not.toContain("770");
+  for (const column of ["phone_number", "contact_number", "*"]) {
+    const privateResult = await supabase.from("players").select(column).eq("id", seed.playerIds[0]);
+    expect(privateResult.error?.code, `PostgREST must deny the ${column} projection`).toBe("42501");
+    expect(privateResult.data).toBeNull();
+  }
 
   const publicResult = await supabase.from("players")
     .select("id,name,playing_role")

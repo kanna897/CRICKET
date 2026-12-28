@@ -1,9 +1,11 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../types/database.types";
-import { requiredEnv } from "./env";
+import { assertDedicatedStagingProject, requiredEnv } from "./env";
+import { mockImageUrl } from "../../lib/staging-environment";
 import type { E2EState } from "./state";
 
 export function serviceClient(): SupabaseClient<Database> {
+  assertDedicatedStagingProject();
   return createClient<Database>(
     requiredEnv("NEXT_PUBLIC_SUPABASE_URL"),
     requiredEnv("E2E_SUPABASE_SERVICE_ROLE_KEY"),
@@ -47,13 +49,15 @@ async function ensureUser(
 }
 
 export async function seedE2E(): Promise<E2EState> {
+  const emails = ["ADMIN", "ORGANIZER", "SCORER"].map((role) => requiredEnv(`E2E_${role}_EMAIL`));
+  if (new Set(emails).size !== 3 || emails.some((email) => !/^e2e-[a-z0-9-]+@example\.test$/.test(email))) {
+    throw new Error("Use three distinct synthetic e2e-*@example.test addresses.");
+  }
   const client = serviceClient();
   const runId = `pw-${Date.now()}`;
   const admin = await ensureUser(client, requiredEnv("E2E_ADMIN_EMAIL"), requiredEnv("E2E_ADMIN_PASSWORD"), "master_admin");
   const organizer = await ensureUser(client, requiredEnv("E2E_ORGANIZER_EMAIL"), requiredEnv("E2E_ORGANIZER_PASSWORD"), "organizer");
   const scorer = await ensureUser(client, requiredEnv("E2E_SCORER_EMAIL"), requiredEnv("E2E_SCORER_PASSWORD"), "viewer");
-  const staleData = await client.from("tournaments").delete().in("organizer_id", [admin, organizer]);
-  if (staleData.error) throw staleData.error;
 
   const tournament = await client.from("tournaments").insert({
     name: `E2E Premier ${runId}`,
@@ -121,7 +125,7 @@ export async function seedE2E(): Promise<E2EState> {
     tournament_id: tournament.data.id,
     registration_number: 1,
     player_name: `E2E Auction Player ${runId}`,
-    photo_url: "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+    photo_url: mockImageUrl,
     playing_role: "All-rounder",
     batting_style: "Right-hand",
     bowling_style: "Right-arm",
@@ -142,10 +146,26 @@ export async function seedE2E(): Promise<E2EState> {
 
 export async function cleanupE2E(state: E2EState) {
   const client = serviceClient();
-  const result = await client.from("tournaments").delete().in("organizer_id", [state.users.admin, state.users.organizer]);
-  if (result.error) throw result.error;
-  for (const id of Object.values(state.users)) {
-    const deleted = await client.auth.admin.deleteUser(id);
-    if (deleted.error) throw deleted.error;
+  const synthetic = await client.from("tournaments").select("id")
+    .in("name", [`E2E Premier ${state.runId}`, `E2E UI Tournament ${state.runId}`])
+    .in("organizer_id", [state.users.admin, state.users.organizer]);
+  if (synthetic.error) throw synthetic.error;
+  const admin = createClient<Database>(
+    requiredEnv("NEXT_PUBLIC_SUPABASE_URL"),
+    requiredEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
+    { auth: { autoRefreshToken: false, persistSession: false } },
+  );
+  const signIn = await admin.auth.signInWithPassword({
+    email: requiredEnv("E2E_ADMIN_EMAIL"),
+    password: requiredEnv("E2E_ADMIN_PASSWORD"),
+  });
+  if (signIn.error) throw signIn.error;
+  try {
+    for (const { id } of synthetic.data) {
+      const result = await admin.rpc("delete_tournament_permanent", { p_tournament_id: id });
+      if (result.error) throw result.error;
+    }
+  } finally {
+    await admin.auth.signOut();
   }
 }

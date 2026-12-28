@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { assertStagingSupabaseUrl, productionProjectRef, stagingProjectRef } from "../../lib/staging-environment";
 
 for (const filename of [".env.local", ".env"]) {
   const target = path.resolve(process.cwd(), filename);
@@ -19,16 +20,11 @@ export function requiredEnv(name: string) {
 }
 
 export function assertDedicatedStagingProject() {
-  const url = new URL(requiredEnv("NEXT_PUBLIC_SUPABASE_URL"));
-  const projectRef = url.hostname.match(/^([a-z0-9]+)\.supabase\.co$/i)?.[1];
-  const allowedRef = requiredEnv("E2E_STAGING_PROJECT_REF");
-
-  if (!projectRef || projectRef !== allowedRef) {
-    throw new Error("E2E Supabase URL does not match E2E_STAGING_PROJECT_REF; refusing to seed or mutate data.");
+  if (requiredEnv("E2E_STAGING_PROJECT_REF") !== stagingProjectRef
+      || requiredEnv("PRODUCTION_SUPABASE_PROJECT_REF") !== productionProjectRef) {
+    throw new Error("E2E requires the known staging and production project references.");
   }
-  if (process.env.PRODUCTION_SUPABASE_PROJECT_REF === projectRef) {
-    throw new Error("E2E staging project matches PRODUCTION_SUPABASE_PROJECT_REF; refusing to continue.");
-  }
+  assertStagingSupabaseUrl(requiredEnv("NEXT_PUBLIC_SUPABASE_URL"), productionProjectRef);
   if (process.env.NEXT_PUBLIC_SITE_URL && process.env.E2E_BASE_URL === process.env.NEXT_PUBLIC_SITE_URL) {
     throw new Error("E2E_BASE_URL matches NEXT_PUBLIC_SITE_URL; use a Vercel Preview or local application URL.");
   }

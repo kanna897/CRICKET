@@ -9,8 +9,15 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   globalSetup: "./e2e/global-setup.ts",
   globalTeardown: "./e2e/global-teardown.ts",
+  webServer: process.env.E2E_START_LOCAL === "true" ? {
+    command: "npm run start -- --hostname 127.0.0.1",
+    url: "http://127.0.0.1:3000",
+    reuseExistingServer: false,
+    timeout: 60_000,
+    env: { E2E_SUPABASE_SERVICE_ROLE_KEY: "" },
+  } : undefined,
   use: {
-    baseURL: process.env.E2E_BASE_URL || "http://localhost:3000",
+    baseURL: process.env.E2E_START_LOCAL === "true" ? "http://127.0.0.1:3000" : process.env.E2E_BASE_URL || "http://localhost:3000",
     channel: "msedge",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

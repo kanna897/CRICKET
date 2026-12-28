@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import sharp, { type OverlayOptions } from "sharp";
+import { mockImageUrl, isStagingMediaMockEnabled } from "./staging-environment";
 import {
   normalizePlayerCardLayout,
   PLAYER_CARD_SIZE,
@@ -36,6 +37,9 @@ const xml = (value: string | number) => String(value)
 const label = (value: string) => value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 async function fetchImage(url: string) {
+  if (isStagingMediaMockEnabled()) {
+    return sharp({ create: { width: 512, height: 512, channels: 3, background: "#244061" } }).png().toBuffer();
+  }
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) throw new Error(`Unable to load card image (${response.status}).`);
   return Buffer.from(await response.arrayBuffer());
@@ -145,6 +149,7 @@ export async function generateTeamPlayerCardJpeg(data: TeamPlayerCardData) {
 }
 
 export async function uploadGeneratedJpeg(buffer: Buffer, folder: string, publicId: string) {
+  if (isStagingMediaMockEnabled()) return mockImageUrl;
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;

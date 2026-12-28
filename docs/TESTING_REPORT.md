@@ -67,3 +67,28 @@ Baseline is recorded and reproducible for tests, types, and lint. Build failure 
 ## Phase 2 entry recommendation
 
 First close the contact-access findings using a staging Supabase project and synthetic players. Verify the owner, organizer, scorer and public access matrix alongside scoring, auction and Realtime regressions. Then obtain approval for any production migration and deployment. Start the design system only after Phase 1 sign-off.
+
+## Staging preparation
+
+The dedicated Supabase project is `luegwifsmzbnhytxdffr`. The E2E guard
+requires that exact origin and checks the distinct production reference
+`tmocgrropcvfapmzwkbd`. Full E2E checks the application's staging marker
+before it seeds data. See [setup instructions](../e2e/README.md).
+
+| Check | Result |
+|---|---|
+| Local unit and contract tests, TypeScript and ESLint | Passed on Node 24. The 142 tests include staging configuration and inherited credential checks. |
+| Staging build with inherited Cloudinary configuration | Expected refusal at Next.js configuration load. No upload request was sent. |
+| Staging migration history and schema inventory | Blocked by Supabase connector permissions. The staging project was absent from the connector's project list. |
+| Staging migration application and test fixtures | Pending. No migration or fixture write was attempted. |
+| Node 22 and full Playwright E2E | Workflow prepared. Requires GitHub staging secrets, validated schema and the explicit E2E opt-in. |
+| Vercel Preview | Automatic deployments are disabled. Preview checks require environment verification and approval to deploy. |
+| Real Cloudinary integration | Pending an isolated product environment. |
+
+The migration history has duplicate legacy versions `03` and `04` and
+includes historical tournament-data corrections. Inspect the staging schema
+and history, then validate a schema-only bootstrap on an empty database
+before applying the candidate contact migration
+`20261220194500_protect_public_player_contact.sql`. Do not use the linked CLI
+project for this bootstrap. The privacy, scoring, auction concurrency and
+Realtime checks remain open.

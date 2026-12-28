@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 import path from "path";
 import createNextIntlPlugin from 'next-intl/plugin';
 import { withSentryConfig } from "@sentry/nextjs";
+import { assertStagingBuildEnvironment, stagingProjectRef, isStagingMediaMockEnabled } from "./lib/staging-environment";
+
+assertStagingBuildEnvironment();
 
 const withNextIntl = createNextIntlPlugin('./i18n.ts');
 
@@ -24,6 +27,7 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const securityHeaders = [
+  ...(isStagingMediaMockEnabled() ? [{ key: "X-CrickPulse-Staging", value: stagingProjectRef }] : []),
   { key: "Content-Security-Policy", value: contentSecurityPolicy },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

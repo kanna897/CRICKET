@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/types/database.types";
+import { mockImageUrl, isStagingMediaMockEnabled } from "./staging-environment";
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const ALLOWED_IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -126,6 +127,18 @@ export async function verifyTurnstile(token: string, remoteip: string) {
 
 export async function uploadToCloudinary(file: File, folder: string, preset?: string) {
   if (!/^crickpulse\/[a-z0-9-]+(?:\/[0-9a-f-]{36})?$/i.test(folder)) throw new Error("Upload folder is not allowed.");
+  if (isStagingMediaMockEnabled()) {
+    return {
+      url: mockImageUrl,
+      publicId: `mock/${crypto.randomUUID()}`,
+      resourceType: "image",
+      folder,
+      format: "png",
+      bytes: file.size,
+      width: 512,
+      height: 512,
+    };
+  }
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
